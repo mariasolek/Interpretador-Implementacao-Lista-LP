@@ -10,13 +10,20 @@ lookupType x ctx = case lookup x ctx of
   Nothing -> Left $ "Variável não declarada " ++ x 
 
 inferType :: Ctx -> Expr -> Either String Ty 
+
+--literais
 inferType _ (Num _) = Right TInt 
 inferType _ (Boolean _) = Right TBool 
+
+--variáveis
 inferType ctx (Var x) = lookupType x ctx 
+
+--lambda e aplicação
 inferType ctx (Lam x tArg body) = do
   let ctx' = (x, tArg) : ctx 
   tBody <- inferType ctx' body 
   return (TFun tArg tBody)
+
 inferType ctx (App e1 e2) = do 
     tFun <- inferType ctx e1 
     tArg <- inferType ctx e2 
@@ -27,19 +34,71 @@ inferType ctx (App e1 e2) = do
           else Left $ "Tipo de argumento incorreto. Esperado: " 
                       ++ show tIn ++ " Recebido: " ++ show tArg 
       _ -> Left "Erro: Tentativa de aplicar algo que não é função."  
+
+--let
+inferType ctx (Let x e1 e2) = do
+    t1 <- inferType ctx e1
+    inferType ((x, t1) : ctx) e2
+
+--operadores aritméticos
 inferType ctx (Sum e1 e2) = do 
     t1 <- inferType ctx e1 
     t2 <- inferType ctx e2 
     if t1 == TInt && t2 == TInt 
       then Right TInt 
       else Left "Erro: Soma exige dois inteiros"
--- Fazer para Mult
+
+inferType ctx (Sub e1 e2) = do 
+    t1 <- inferType ctx e1 
+    t2 <- inferType ctx e2 
+    if t1 == TInt && t2 == TInt 
+      then Right TInt 
+      else Left "Erro: Subtração exige dois inteiros"
+
+inferType ctx (Mult e1 e2) = do 
+    t1 <- inferType ctx e1 
+    t2 <- inferType ctx e2 
+    if t1 == TInt && t2 == TInt 
+      then Right TInt 
+      else Left "Erro: Multiplicação exige dois inteiros"
+
+-- Operadores relacionais
 inferType ctx (Equal e1 e2) = do 
     t1 <- inferType ctx e1
     t2 <- inferType ctx e2 
     if t1 == TInt && t2 == TInt 
       then Right TBool 
       else Left "Erro: Comparação exige dois inteiros"
+
+inferType ctx (Lt e1 e2) = do 
+    t1 <- inferType ctx e1
+    t2 <- inferType ctx e2 
+    if t1 == TInt && t2 == TInt 
+      then Right TBool 
+      else Left "Erro: '<' exige dois inteiros"
+
+-- Operadores booleanos
+inferType ctx (And e1 e2) = do 
+    t1 <- inferType ctx e1
+    t2 <- inferType ctx e2 
+    if t1 == TBool && t2 == TBool 
+      then Right TBool 
+      else Left "Erro: '&&' exige dois booleanos"
+
+inferType ctx (Or e1 e2) = do 
+    t1 <- inferType ctx e1
+    t2 <- inferType ctx e2 
+    if t1 == TBool && t2 == TBool 
+      then Right TBool 
+      else Left "Erro: '||' exige dois booleanos"
+
+inferType ctx (Not e) = do 
+    t <- inferType ctx e
+    if t == TBool 
+      then Right TBool 
+      else Left "Erro: '!' exige um booleano"
+
+-- If
 inferType ctx (If e1 e2 e3) = do 
     tCond <- inferType ctx e1 
     tThen <- inferType ctx e2 
@@ -49,6 +108,53 @@ inferType ctx (If e1 e2 e3) = do
       else if tThen /= tElse 
              then Left "Erro: Ramos do 'if' devem ter o mesmo tipo"
              else Right tThen 
+
+-- Pares
+inferType ctx (Pair e1 e2) = do
+    t1 <- inferType ctx e1
+    t2 <- inferType ctx e2
+    return (TPair t1 t2)
+
+inferType ctx (Fst e) = do
+    t <- inferType ctx e
+    case t of
+      TPair a _ -> Right a
+      _         -> Left "Erro: fst exige um par"
+
+inferType ctx (Snd e) = do
+    t <- inferType ctx e
+    case t of
+      TPair _ b -> Right b
+      _         -> Left "Erro: snd exige um par"
+
+-- Listas
+inferType _ (Null t) = Right (TList t)
+
+inferType ctx (Cons h t) = do
+    th <- inferType ctx h
+    tt <- inferType ctx t
+    if tt == TList th
+      then Right tt
+      else Left $ "Erro: Cons exige elemento e lista do mesmo tipo. Elemento: "
+                  ++ show th ++ " Lista: " ++ show tt
+
+inferType ctx (Head e) = do
+    t <- inferType ctx e
+    case t of
+      TList a -> Right a
+      _       -> Left "Erro: head exige uma lista"
+
+inferType ctx (Tail e) = do
+    t <- inferType ctx e
+    case t of
+      TList a -> Right (TList a)
+      _       -> Left "Erro: tail exige uma lista"
+
+inferType ctx (IsNull e) = do
+    t <- inferType ctx e
+    case t of
+      TList _ -> Right TBool
+      _       -> Left "Erro: isNull exige uma lista"
 
 typecheck :: Expr -> Expr 
 typecheck e = case inferType [] e of 
