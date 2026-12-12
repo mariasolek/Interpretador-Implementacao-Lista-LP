@@ -9,7 +9,7 @@ data Ty
   | TBool
   | TFun Ty Ty
   | TPair Ty Ty
-  | TList Ty             
+  | TList Ty
   deriving (Show, Eq)
 
 data Expr
@@ -31,7 +31,7 @@ data Expr
   | Pair Expr Expr
   | Fst Expr
   | Snd Expr
-  | Null Ty                
+  | Null Ty
   | Cons Expr Expr
   | Head Expr
   | Tail Expr

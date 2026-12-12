@@ -1,0 +1,22 @@
+# Arquivos de interface e objeto gerados pelo GHC
+*.hi
+*.o
+
+# Binário compilado
+programa
+*.exe
+
+# Arquivo gerado pelo Happy a partir de Parser.y
+Parser.hs
+
+# Arquivos temporários / auxiliares comuns (GHC, Happy, Cabal, editores)
+*.dyn_hi
+*.dyn_o
+*.prof
+*.aux
+*.hp
+*.eventlog
+*.info
+.ghc.environment.*
+dist-newstyle/
+*~
