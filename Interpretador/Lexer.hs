@@ -129,3 +129,5 @@ lexIdent cs =
         "isNull" -> TokIsNull
         _       -> TokId ident
    in tok : lexer rest
+        _       -> TokId ident
+   in tok : lexer rest
