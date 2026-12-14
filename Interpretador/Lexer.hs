@@ -9,6 +9,7 @@ data Ty
   | TBool
   | TFun Ty Ty
   | TPair Ty Ty
+  | TList Ty
   deriving (Show, Eq)
 
 data Expr
@@ -30,6 +31,11 @@ data Expr
   | Pair Expr Expr
   | Fst Expr
   | Snd Expr
+  | Null Ty
+  | Cons Expr Expr
+  | Head Expr
+  | Tail Expr
+  | IsNull Expr
   deriving (Show, Eq)
 
 data Token
@@ -61,6 +67,13 @@ data Token
   | TokTInt
   | TokTBool
   | TokId String
+  | TokOpenBr
+  | TokCloseBr
+  | TokCons
+  | TokNull
+  | TokHead
+  | TokTail  
+  | TokIsNull
   deriving (Show, Eq)
 
 lexer :: String -> [Token]
@@ -77,10 +90,13 @@ lexer ('|':'|':cs) = TokOr : lexer cs
 lexer ('!':cs) = TokNot : lexer cs
 lexer ('\\':cs) = TokLambda : lexer cs
 lexer ('λ':cs) = TokLambda : lexer cs
+lexer (':':':':cs) = TokCons : lexer cs
 lexer (':':cs) = TokColon : lexer cs
 lexer (',':cs) = TokComma : lexer cs
 lexer ('(':cs) = TokOpenPar : lexer cs
 lexer (')':cs) = TokClosePar : lexer cs
+lexer ('[':cs) = TokOpenBr : lexer cs
+lexer (']':cs) = TokCloseBr : lexer cs
 lexer (c:cs)
   | isSpace c = lexer cs
   | isDigit c = lexNum (c:cs)
@@ -107,5 +123,11 @@ lexIdent cs =
         "snd"   -> TokSnd
         "Int"   -> TokTInt
         "Bool"  -> TokTBool
+        "null"  -> TokNull
+        "head"  -> TokHead
+        "tail"  -> TokTail
+        "isNull" -> TokIsNull
+        _       -> TokId ident
+   in tok : lexer rest
         _       -> TokId ident
    in tok : lexer rest
